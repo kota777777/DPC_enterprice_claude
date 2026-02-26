@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}救急・紹介分析 - DPC Enterprise{% endblock %}
+
+{% block content %}
+<div class="row mb-3">
+    <div class="col-12"><h2><i class="bi bi-ambulance"></i> 救急・紹介分析</h2></div>
+</div>
+
+<div class="filter-panel">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">都道府県</label>
+            <select id="filterPref" class="form-select form-select-sm">
+                <option value="">全都道府県</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button id="btnApply" class="btn btn-primary btn-sm w-100">
+                <i class="bi bi-search"></i> 表示
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header fw-semibold">救急医療入院・救急車搬送割合 経年推移</div>
+    <div class="card-body">
+        <div id="emergencyChart" class="chart-container" style="height: 450px;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function loadChart() {
+    const pref = document.getElementById('filterPref').value;
+    const params = new URLSearchParams();
+    if (pref) params.set('prefecture', pref);
+
+    DPCCharts.fetchAndRender(
+        `/analysis/emergency/data/?${params}`,
+        'emergencyChart',
+        (containerId, data) => {
+            Plotly.newPlot(containerId, data.traces,
+                { ...DPCCharts.defaultLayout, title: '救急医療入院・救急車搬送割合 経年推移', yaxis: { title: '割合 (%)' } },
+                DPCCharts.defaultConfig
+            );
+        }
+    );
+}
+document.getElementById('btnApply').addEventListener('click', loadChart);
+document.addEventListener('DOMContentLoaded', loadChart);
+</script>
+{% endblock %}

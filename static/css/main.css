@@ -1,0 +1,95 @@
+/* DPC Enterprise Main Styles */
+
+body {
+    font-family: 'Segoe UI', 'Hiragino Kaku Gothic Pro', 'Meiryo', sans-serif;
+}
+
+/* Navbar */
+.navbar-brand {
+    font-size: 1.2rem;
+}
+
+/* Dashboard cards */
+.stat-card {
+    border-left: 4px solid var(--bs-primary);
+    transition: transform 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+}
+
+/* Tables */
+.table-responsive {
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+/* Charts */
+.chart-container {
+    min-height: 400px;
+    position: relative;
+}
+
+/* Filter panel */
+.filter-panel {
+    background: #f8f9fa;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+/* Facility detail */
+.facility-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+/* Loading spinner */
+.loading-overlay {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.8);
+    z-index: 100;
+    justify-content: center;
+    align-items: center;
+}
+
+.loading-overlay.active {
+    display: flex;
+}
+
+/* Pagination */
+.pagination-container {
+    display: flex;
+    justify-content: center;
+    margin-top: 1rem;
+}
+
+/* Year badge */
+.year-badge {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+}
+
+/* MDC color legend */
+.mdc-legend-item {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 1rem;
+    font-size: 0.85rem;
+}
+
+.mdc-color-box {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    margin-right: 4px;
+}

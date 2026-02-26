@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+{% block title %}ダッシュボード - DPC Enterprise{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-speedometer2"></i> ダッシュボード</h2>
+        <p class="text-muted">DPC導入影響評価データ分析システム（令和元年度〜令和5年度）</p>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 small">最新年度 施設数</p>
+                        <h3 class="fw-bold text-primary mb-0">{{ total_hospitals|default:"-" }}</h3>
+                        <small class="text-muted">令和5年度</small>
+                    </div>
+                    <i class="bi bi-building fs-1 text-primary opacity-25"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card h-100" style="border-left-color: #4caf50;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 small">分析対象期間</p>
+                        <h3 class="fw-bold text-success mb-0">5年度</h3>
+                        <small class="text-muted">2019年度〜2023年度</small>
+                    </div>
+                    <i class="bi bi-calendar-range fs-1 text-success opacity-25"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card h-100" style="border-left-color: #9c27b0;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 small">分析ビュー数</p>
+                        <h3 class="fw-bold text-purple mb-0">8+</h3>
+                        <small class="text-muted">在院日数・救急 他</small>
+                    </div>
+                    <i class="bi bi-graph-up fs-1 opacity-25" style="color: #9c27b0;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Choropleth Map -->
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-map"></i> 都道府県別施設数マップ (令和5年度)
+            </div>
+            <div class="card-body p-0">
+                <div id="map-container" style="height: 420px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Year trend table -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-table"></i> 年度別施設数
+            </div>
+            <div class="card-body">
+                {% if year_counts %}
+                <table class="table table-sm table-hover">
+                    <thead class="table-light">
+                        <tr><th>年度</th><th class="text-end">施設数</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                    {% for y in year_counts %}
+                    <tr>
+                        <td>{{ y.fiscal_year__label }}</td>
+                        <td class="text-end fw-semibold">{{ y.count }}</td>
+                        <td>
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar" style="width: {% widthratio y.count 7000 100 %}%"></div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-database-x fs-2"></i>
+                    <p class="mt-2">データがありません。<br>
+                    <code>python manage.py import_facilities --year 2023</code> を実行してください。</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-geo-alt"></i> 都道府県別施設数 (令和5年度 Top 10)
+            </div>
+            <div class="card-body">
+                {% if prefecture_counts %}
+                <table class="table table-sm table-hover">
+                    <thead class="table-light">
+                        <tr><th>都道府県</th><th class="text-end">施設数</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for p in prefecture_counts %}
+                    <tr>
+                        <td>{{ p.prefecture }}</td>
+                        <td class="text-end">{{ p.count }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-database-x fs-2"></i>
+                    <p class="mt-2">データがありません</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick links -->
+<div class="row g-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header fw-semibold"><i class="bi bi-lightning"></i> クイックアクセス</div>
+            <div class="card-body">
+                <div class="row g-2">
+                    {% for label, icon, url in quick_links %}
+                    <div class="col-md-3 col-sm-6">
+                        <a href="{{ url }}" class="btn btn-outline-secondary w-100 text-start">
+                            <i class="bi {{ icon }}"></i> {{ label }}
+                        </a>
+                    </div>
+                    {% empty %}
+                    <div class="col-md-3 col-sm-6">
+                        <a href="/facilities/" class="btn btn-outline-primary w-100 text-start">
+                            <i class="bi bi-building"></i> 施設一覧
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <a href="/analysis/los/" class="btn btn-outline-primary w-100 text-start">
+                            <i class="bi bi-bar-chart"></i> 在院日数分析
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <a href="/analysis/emergency/" class="btn btn-outline-primary w-100 text-start">
+                            <i class="bi bi-ambulance"></i> 救急・紹介分析
+                        </a>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <a href="/analysis/mdc/" class="btn btn-outline-primary w-100 text-start">
+                            <i class="bi bi-pie-chart"></i> MDC比率
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% load static %}
+<script>
+(async function renderPrefMap() {
+    const container = document.getElementById('map-container');
+    if (!container) return;
+
+    let geoData;
+    try {
+        const resp = await fetch('{% static "data/japan.geojson" %}');
+        geoData = await resp.json();
+    } catch (e) {
+        container.innerHTML = '<p class="text-muted text-center py-4">地図データを読み込めませんでした</p>';
+        return;
+    }
+
+    const prefData = {{ prefecture_json|safe }};
+    if (!prefData || prefData.length === 0) {
+        container.innerHTML = '<p class="text-muted text-center py-4">データがありません</p>';
+        return;
+    }
+
+    const locations = prefData.map(d => d.prefecture);
+    const z = prefData.map(d => d.count);
+    const text = prefData.map(d => d.prefecture + ': ' + d.count + '施設');
+
+    const trace = {
+        type: 'choroplethmapbox',
+        geojson: geoData,
+        locations: locations,
+        z: z,
+        text: text,
+        hovertemplate: '%{text}<extra></extra>',
+        featureidkey: 'properties.nam_ja',
+        colorscale: 'Blues',
+        zmin: 0,
+        colorbar: { title: '施設数', thickness: 15 },
+        marker: { line: { color: 'white', width: 0.5 } }
+    };
+
+    const layout = {
+        mapbox: {
+            style: 'white-bg',
+            center: { lat: 36.5, lon: 137.5 },
+            zoom: 4
+        },
+        margin: { t: 0, b: 0, l: 0, r: 0 },
+        height: 420
+    };
+
+    Plotly.newPlot('map-container', [trace], layout, {
+        mapboxAccessToken: '',
+        responsive: true,
+        displayModeBar: false
+    });
+})();
+</script>
+{% endblock %}

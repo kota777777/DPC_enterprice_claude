@@ -1,0 +1,408 @@
+{% extends 'base.html' %}
+{% block title %}{{ hospital.name }} - DPC Enterprise{% endblock %}
+
+{% block content %}
+<div class="facility-header mb-4">
+    <div class="d-flex justify-content-between align-items-start">
+        <div>
+            <a href="/facilities/" class="text-white-50 text-decoration-none small">
+                <i class="bi bi-arrow-left"></i> 施設一覧
+            </a>
+            <h2 class="mt-1 mb-1">{{ hospital.name }}</h2>
+            <p class="mb-0 opacity-75">
+                {{ hospital.prefecture }} &nbsp;|&nbsp;
+                告示番号: {{ hospital.notice_number }} &nbsp;|&nbsp;
+                {{ hospital.fiscal_year.label }}
+            </p>
+        </div>
+        <div class="text-end">
+            <span class="badge bg-light text-dark">{{ hospital.hospital_type }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Tabs -->
+<ul class="nav nav-tabs mb-3" id="detailTabs" role="tablist">
+    <li class="nav-item">
+        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-basic">
+            <i class="bi bi-info-circle"></i> 基本情報
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-los">
+            <i class="bi bi-calendar3"></i> 在院日数
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-mdc">
+            <i class="bi bi-pie-chart"></i> MDC別構成比
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-surgery">
+            <i class="bi bi-scissors"></i> 疾患別手術集計
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-proc1">
+            <i class="bi bi-clipboard-pulse"></i> 処置1
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-proc2">
+            <i class="bi bi-clipboard2-pulse"></i> 処置2
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="detailTabContent">
+    <!-- Tab: 基本情報 -->
+    <div class="tab-pane fade show active" id="tab-basic">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-header fw-semibold"><i class="bi bi-info-circle"></i> 基本情報</div>
+                    <div class="card-body">
+                        <table class="table table-sm">
+                            <tr><th class="text-muted small">告示番号</th><td>{{ hospital.notice_number }}</td></tr>
+                            <tr><th class="text-muted small">通番</th><td>{{ hospital.serial_number }}</td></tr>
+                            <tr><th class="text-muted small">都道府県</th><td>{{ hospital.prefecture }}</td></tr>
+                            <tr><th class="text-muted small">医療機関類型</th><td>{{ hospital.hospital_type }}</td></tr>
+                            <tr><th class="text-muted small">DPC算定病床数</th><td>{{ hospital.dpc_beds|default:"-" }}</td></tr>
+                            <tr><th class="text-muted small">入院基本料</th><td>{{ hospital.dpc_ward_basic_fee }}</td></tr>
+                            <tr><th class="text-muted small">DPC算定病床割合</th>
+                                <td>{% if hospital.dpc_bed_ratio %}{{ hospital.dpc_bed_ratio|floatformat:3 }}{% else %}-{% endif %}</td></tr>
+                            <tr><th class="text-muted small">総病床数</th><td>{{ hospital.total_beds|default:"-" }}</td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-header fw-semibold"><i class="bi bi-clock-history"></i> 年度別記録</div>
+                    <div class="card-body">
+                        {% if timeline %}
+                        <ul class="list-group list-group-flush">
+                            {% for h in timeline %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center
+                                {% if h.pk == hospital.pk %}active{% endif %}">
+                                <span>{{ h.fiscal_year.label }}</span>
+                                <div class="d-flex gap-2 align-items-center">
+                                    <small>DPC{{ h.dpc_beds|default:"-" }}床</small>
+                                    {% if h.pk != hospital.pk %}
+                                    <a href="/facilities/{{ h.pk }}/" class="btn btn-xs btn-outline-primary btn-sm py-0 px-1">表示</a>
+                                    {% endif %}
+                                </div>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <p class="text-muted">データなし</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab: 在院日数 -->
+    <div class="tab-pane fade" id="tab-los">
+        <div class="card">
+            <div class="card-header fw-semibold"><i class="bi bi-calendar3"></i> 在院日数推移</div>
+            <div class="card-body">
+                {% if los_data %}
+                <table class="table table-sm table-hover">
+                    <thead class="table-light">
+                        <tr><th>年度</th><th class="text-end">件数</th><th class="text-end">平均値</th>
+                            <th class="text-end">P25</th><th class="text-end">P50</th><th class="text-end">P75</th></tr>
+                    </thead>
+                    <tbody>
+                    {% for los in los_data %}
+                    <tr>
+                        <td>{{ los.hospital.fiscal_year.label }}</td>
+                        <td class="text-end">{{ los.count|default:"-" }}</td>
+                        <td class="text-end">{% if los.mean %}{{ los.mean|floatformat:1 }}{% else %}-{% endif %}</td>
+                        <td class="text-end">{{ los.p25|default:"-" }}</td>
+                        <td class="text-end">{{ los.p50|default:"-" }}</td>
+                        <td class="text-end">{{ los.p75|default:"-" }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-muted">在院日数データなし</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab: MDC別構成比（経年） -->
+    <div class="tab-pane fade" id="tab-mdc">
+        <div class="card">
+            <div class="card-header fw-semibold"><i class="bi bi-pie-chart"></i> MDC別構成比（経年比較）</div>
+            <div class="card-body">
+                <div id="mdc-ratio-chart" style="height:420px;"></div>
+                {% if not mdc_ratios_json or mdc_ratios_json == '[]' %}
+                <p class="text-muted mt-2">MDC比率データなし（import_mdc_ratio コマンドを実行してください）</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab: 疾患別手術集計 -->
+    <div class="tab-pane fade" id="tab-surgery">
+        <div class="card">
+            <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-scissors"></i> 疾患別手術別集計</span>
+                <form method="get" class="d-flex gap-2 align-items-center">
+                    <label class="mb-0 small">MDC:</label>
+                    <select name="mdc" class="form-select form-select-sm" style="width:auto;"
+                            onchange="this.form.submit()">
+                        {% for code in mdc_codes %}
+                        <option value="{{ code }}" {% if code == selected_mdc %}selected{% endif %}>MDC{{ code }}</option>
+                        {% endfor %}
+                    </select>
+                    <a href="#tab-surgery" class="nav-link p-0" onclick="document.querySelector('[data-bs-target=\'#tab-surgery\']').click()"></a>
+                </form>
+            </div>
+            <div class="card-body">
+                <div id="surgery-chart" style="height:380px;" class="mb-3"></div>
+                {% if surgeries %}
+                <div class="table-responsive" style="max-height:300px; overflow-y:auto;">
+                    <table class="table table-sm table-hover">
+                        <thead class="table-light sticky-top">
+                            <tr><th>疾患コード</th><th>手術コード</th><th class="text-end">件数</th><th class="text-end">平均在院日数</th></tr>
+                        </thead>
+                        <tbody>
+                        {% for s in surgeries %}
+                        <tr>
+                            <td><code>{{ s.disease_code }}</code></td>
+                            <td>{{ s.surgery_code }}</td>
+                            <td class="text-end">{{ s.count|default:"-" }}</td>
+                            <td class="text-end">{% if s.mean_los %}{{ s.mean_los|floatformat:2 }}{% else %}-{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">MDC{{ selected_mdc }} の手術別データなし（import_mdc_surgery コマンドを実行してください）</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab: 処置1 -->
+    <div class="tab-pane fade" id="tab-proc1">
+        <div class="card">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-clipboard-pulse"></i> 疾患別手術有無別処置1有無別集計 — MDC{{ selected_mdc }}
+            </div>
+            <div class="card-body">
+                <div id="proc1-chart" style="height:360px;" class="mb-3"></div>
+                {% if procedures1 %}
+                <div class="table-responsive" style="max-height:300px; overflow-y:auto;">
+                    <table class="table table-sm table-hover">
+                        <thead class="table-light sticky-top">
+                            <tr><th>疾患コード</th><th>手術</th><th>処置1</th><th class="text-end">件数</th><th class="text-end">平均在院日数</th></tr>
+                        </thead>
+                        <tbody>
+                        {% for p in procedures1 %}
+                        <tr>
+                            <td><code>{{ p.disease_code }}</code></td>
+                            <td>{{ p.surgery_flag }}</td>
+                            <td>{{ p.procedure1_flag }}</td>
+                            <td class="text-end">{{ p.count|default:"-" }}</td>
+                            <td class="text-end">{% if p.mean_los %}{{ p.mean_los|floatformat:2 }}{% else %}-{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">処置1データなし</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab: 処置2 -->
+    <div class="tab-pane fade" id="tab-proc2">
+        <div class="card">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-clipboard2-pulse"></i> 疾患別手術有無別処置2有無別集計 — MDC{{ selected_mdc }}
+            </div>
+            <div class="card-body">
+                <div id="proc2-chart" style="height:360px;" class="mb-3"></div>
+                {% if procedures2 %}
+                <div class="table-responsive" style="max-height:300px; overflow-y:auto;">
+                    <table class="table table-sm table-hover">
+                        <thead class="table-light sticky-top">
+                            <tr><th>疾患コード</th><th>手術</th><th>処置2</th><th class="text-end">件数</th><th class="text-end">平均在院日数</th></tr>
+                        </thead>
+                        <tbody>
+                        {% for p in procedures2 %}
+                        <tr>
+                            <td><code>{{ p.disease_code }}</code></td>
+                            <td>{{ p.surgery_flag }}</td>
+                            <td>{{ p.procedure2_flag }}</td>
+                            <td class="text-end">{{ p.count|default:"-" }}</td>
+                            <td class="text-end">{% if p.mean_los %}{{ p.mean_los|floatformat:2 }}{% else %}-{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">処置2データなし</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const mdcRatiosData = {{ mdc_ratios_json|safe }};
+const surgeriesData = {{ surgeries_json|safe }};
+const proc1Data = {{ procedures1_json|safe }};
+const proc2Data = {{ procedures2_json|safe }};
+
+// MDC Ratio trend chart
+(function() {
+    if (!mdcRatiosData || mdcRatiosData.length === 0) return;
+
+    const mdcSet = [...new Set(mdcRatiosData.map(d => d.mdc_code))].sort();
+    const yearSet = [...new Set(mdcRatiosData.map(d => d['hospital__fiscal_year__year']))].sort();
+    const yearLabels = [...new Set(mdcRatiosData.map(d => d['hospital__fiscal_year__label']))];
+
+    // Bar chart: MDC x Year, grouped by year
+    const traces = yearSet.map((yr, yi) => {
+        const yearData = mdcRatiosData.filter(d => d['hospital__fiscal_year__year'] === yr);
+        const x = mdcSet;
+        const y = x.map(mdc => {
+            const rec = yearData.find(d => d.mdc_code === mdc);
+            return rec ? (rec.ratio || 0) : 0;
+        });
+        return {
+            type: 'bar',
+            name: yearLabels[yi] || String(yr),
+            x: x,
+            y: y,
+            hovertemplate: '%{x}: %{y:.1%}<extra>' + (yearLabels[yi] || yr) + '</extra>'
+        };
+    });
+
+    const layout = {
+        barmode: 'group',
+        yaxis: { title: 'MDC比率', tickformat: '.0%' },
+        xaxis: { title: 'MDC' },
+        legend: { orientation: 'h' },
+        margin: { t: 20 }
+    };
+    Plotly.newPlot('mdc-ratio-chart', traces, layout, { responsive: true, displayModeBar: false });
+})();
+
+// Surgery chart
+(function() {
+    const el = document.getElementById('surgery-chart');
+    if (!el || !surgeriesData || surgeriesData.length === 0) {
+        if (el) el.style.display = 'none';
+        return;
+    }
+    // Group by disease_code → show top 20 by count
+    const byDisease = {};
+    surgeriesData.forEach(d => {
+        if (!byDisease[d.disease_code]) byDisease[d.disease_code] = 0;
+        byDisease[d.disease_code] += (d.count || 0);
+    });
+    const topDiseases = Object.entries(byDisease)
+        .sort((a, b) => b[1] - a[1]).slice(0, 20).map(e => e[0]);
+
+    const filtered = surgeriesData.filter(d => topDiseases.includes(d.disease_code));
+    const surgCodes = [...new Set(filtered.map(d => d.surgery_code))].sort();
+    const traces = surgCodes.map(sc => {
+        const x = topDiseases;
+        const y = x.map(dc => {
+            const rec = filtered.find(d => d.disease_code === dc && d.surgery_code === sc);
+            return rec ? (rec.count || 0) : 0;
+        });
+        return { type: 'bar', name: '手術' + sc, x, y };
+    });
+    Plotly.newPlot('surgery-chart', traces, {
+        barmode: 'stack',
+        xaxis: { title: '疾患コード', tickangle: -45 },
+        yaxis: { title: '件数' },
+        legend: { orientation: 'h' },
+        margin: { t: 10, b: 80 }
+    }, { responsive: true, displayModeBar: false });
+})();
+
+// Procedure 1 chart
+(function() {
+    const el = document.getElementById('proc1-chart');
+    if (!el || !proc1Data || proc1Data.length === 0) {
+        if (el) el.style.display = 'none';
+        return;
+    }
+    const diseases = [...new Set(proc1Data.map(d => d.disease_code))].slice(0, 20);
+    const groups = [...new Set(proc1Data.map(d => d.surgery_flag + ' × ' + d.procedure1_flag))];
+    const traces = groups.map(grp => {
+        const [sf, pf] = grp.split(' × ');
+        const y = diseases.map(dc => {
+            const rec = proc1Data.find(d => d.disease_code === dc && d.surgery_flag === sf && d.procedure1_flag === pf);
+            return rec ? (rec.count || 0) : 0;
+        });
+        return { type: 'bar', name: grp, x: diseases, y };
+    });
+    Plotly.newPlot('proc1-chart', traces, {
+        barmode: 'stack',
+        xaxis: { title: '疾患コード', tickangle: -45 },
+        yaxis: { title: '件数' },
+        legend: { orientation: 'h' },
+        margin: { t: 10, b: 80 }
+    }, { responsive: true, displayModeBar: false });
+})();
+
+// Procedure 2 chart
+(function() {
+    const el = document.getElementById('proc2-chart');
+    if (!el || !proc2Data || proc2Data.length === 0) {
+        if (el) el.style.display = 'none';
+        return;
+    }
+    const diseases = [...new Set(proc2Data.map(d => d.disease_code))].slice(0, 20);
+    const groups = [...new Set(proc2Data.map(d => d.surgery_flag + ' × ' + d.procedure2_flag))];
+    const traces = groups.map(grp => {
+        const [sf, pf] = grp.split(' × ');
+        const y = diseases.map(dc => {
+            const rec = proc2Data.find(d => d.disease_code === dc && d.surgery_flag === sf && d.procedure2_flag === pf);
+            return rec ? (rec.count || 0) : 0;
+        });
+        return { type: 'bar', name: grp, x: diseases, y };
+    });
+    Plotly.newPlot('proc2-chart', traces, {
+        barmode: 'stack',
+        xaxis: { title: '疾患コード', tickangle: -45 },
+        yaxis: { title: '件数' },
+        legend: { orientation: 'h' },
+        margin: { t: 10, b: 80 }
+    }, { responsive: true, displayModeBar: false });
+})();
+
+// Restore active tab from URL hash
+(function() {
+    const hash = window.location.hash;
+    if (hash) {
+        const tabEl = document.querySelector(`[data-bs-target="${hash}"]`);
+        if (tabEl) new bootstrap.Tab(tabEl).show();
+    }
+    document.querySelectorAll('#detailTabs button').forEach(btn => {
+        btn.addEventListener('shown.bs.tab', e => {
+            history.replaceState(null, '', e.target.dataset.bsTarget);
+        });
+    });
+})();
+</script>
+{% endblock %}

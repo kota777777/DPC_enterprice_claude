@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python:*)",
+      "Bash(grep:*)",
+      "Bash(docker --version 2>/dev/null && docker compose version 2>/dev/null)",
+      "Bash(tail:*)",
+      "Bash(head:*)",
+      "Bash(grep Version:*)",
+      "Bash(pkill:*)",
+      "Bash(grep HTTP:*)",
+      "Bash(taskkill:*)",
+      "Bash(grep :8000:*)",
+      "Bash(netstat -ano)",
+      "Bash(while read pid)",
+      "Bash(do taskkill /F /PID $pid done sleep 2 netstat -ano)",
+      "Bash(wmic process:*)",
+      "Bash(curl:*)"
+    ]
+  }
+}

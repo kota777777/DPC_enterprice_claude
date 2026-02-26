@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% block title %}医療機関別比較 - DPC Enterprise{% endblock %}
+
+{% block content %}
+<div class="row mb-3">
+    <div class="col-12">
+        <h2><i class="bi bi-bar-chart-line"></i> 医療機関別比較</h2>
+        <p class="text-muted">最大5施設を選択してデータを比較します</p>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold"><i class="bi bi-search"></i> 施設検索・選択</div>
+    <div class="card-body">
+        <div class="row g-2 align-items-end mb-3">
+            <div class="col-md-3">
+                <label class="form-label small">年度</label>
+                <select id="cmp-year" class="form-select form-select-sm">
+                    {% for y in years %}
+                    <option value="{{ y }}" {% if y == latest_year %}selected{% endif %}>{{ y }}年度</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label small">施設名で検索</label>
+                <div class="input-group input-group-sm">
+                    <input type="text" id="cmp-search" class="form-control"
+                           placeholder="施設名を入力..." autocomplete="off">
+                    <button class="btn btn-outline-secondary" id="cmp-search-btn">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+                <div id="cmp-dropdown" class="list-group position-absolute shadow" style="z-index:1000; display:none; max-height:200px; overflow-y:auto;"></div>
+            </div>
+        </div>
+
+        <!-- Selected hospitals chips -->
+        <div class="mb-2">
+            <small class="text-muted">選択済み施設（最大5件）:</small>
+        </div>
+        <div id="cmp-selected" class="d-flex flex-wrap gap-2 mb-2">
+            <span class="text-muted small" id="cmp-empty-msg">施設が選択されていません</span>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold"><i class="bi bi-sliders"></i> 比較指標</div>
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small">比較指標</label>
+                <select id="cmp-metric" class="form-select form-select-sm">
+                    <option value="los">在院日数（経年推移）</option>
+                    <option value="mdc">MDC比率</option>
+                    <option value="emergency">救急入院割合</option>
+                    <option value="generic_drug">後発医薬品使用割合</option>
+                </select>
+            </div>
+            <div class="col-md-2" id="cmp-mdc-wrapper">
+                <label class="form-label small">MDC</label>
+                <select id="cmp-mdc" class="form-select form-select-sm">
+                    {% for code in mdc_codes %}
+                    <option value="{{ code }}">MDC{{ code }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-primary btn-sm" id="cmp-draw-btn">
+                    <i class="bi bi-bar-chart"></i> グラフ更新
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header fw-semibold"><i class="bi bi-graph-up"></i> 比較グラフ</div>
+    <div class="card-body">
+        <div id="cmp-chart" style="min-height: 380px;">
+            <p class="text-muted text-center py-5">施設を選択してグラフ更新ボタンを押してください</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const selectedHospitals = [];
+const MAX_HOSPITALS = 5;
+
+const searchInput = document.getElementById('cmp-search');
+const searchBtn = document.getElementById('cmp-search-btn');
+const dropdown = document.getElementById('cmp-dropdown');
+const selectedDiv = document.getElementById('cmp-selected');
+const emptyMsg = document.getElementById('cmp-empty-msg');
+const metricSel = document.getElementById('cmp-metric');
+const mdcWrapper = document.getElementById('cmp-mdc-wrapper');
+
+// Show/hide MDC selector based on metric
+metricSel.addEventListener('change', () => {
+    mdcWrapper.style.display = metricSel.value === 'mdc' ? '' : 'none';
+});
+mdcWrapper.style.display = 'none';
+
+// Search
+async function doSearch() {
+    const q = searchInput.value.trim();
+    const year = document.getElementById('cmp-year').value;
+    if (!q) { dropdown.style.display = 'none'; return; }
+
+    const resp = await fetch(`/facilities/search/?q=${encodeURIComponent(q)}&year=${year}`);
+    const data = await resp.json();
+    dropdown.innerHTML = '';
+    if (!data.results || data.results.length === 0) {
+        dropdown.innerHTML = '<a class="list-group-item list-group-item-action text-muted small">該当なし</a>';
+    } else {
+        data.results.forEach(h => {
+            const a = document.createElement('a');
+            a.className = 'list-group-item list-group-item-action list-group-item-sm';
+            a.href = '#';
+            a.textContent = `${h.notice_number} ${h.name} (${h.prefecture})`;
+            a.onclick = (e) => { e.preventDefault(); addHospital(h); dropdown.style.display = 'none'; searchInput.value = ''; };
+            dropdown.appendChild(a);
+        });
+    }
+    dropdown.style.display = 'block';
+}
+
+searchBtn.addEventListener('click', doSearch);
+searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+document.addEventListener('click', e => {
+    if (!e.target.closest('#cmp-search') && !e.target.closest('#cmp-dropdown')) {
+        dropdown.style.display = 'none';
+    }
+});
+
+function addHospital(h) {
+    if (selectedHospitals.length >= MAX_HOSPITALS) {
+        alert('最大5施設まで選択できます');
+        return;
+    }
+    if (selectedHospitals.some(s => s.id === h.id)) {
+        alert('すでに選択済みです');
+        return;
+    }
+    selectedHospitals.push(h);
+    renderChips();
+}
+
+function removeHospital(id) {
+    const idx = selectedHospitals.findIndex(h => h.id === id);
+    if (idx !== -1) selectedHospitals.splice(idx, 1);
+    renderChips();
+}
+
+function renderChips() {
+    emptyMsg.style.display = selectedHospitals.length === 0 ? '' : 'none';
+    // Remove existing chips (keep emptyMsg)
+    selectedDiv.querySelectorAll('.badge').forEach(el => el.remove());
+    selectedHospitals.forEach(h => {
+        const span = document.createElement('span');
+        span.className = 'badge bg-primary d-flex align-items-center gap-1 fs-6 fw-normal';
+        span.innerHTML = `${h.notice_number} ${h.name}
+            <button type="button" class="btn-close btn-close-white btn-sm"
+                    aria-label="削除" style="font-size:0.6rem;"></button>`;
+        span.querySelector('button').onclick = () => removeHospital(h.id);
+        selectedDiv.appendChild(span);
+    });
+}
+
+// Draw chart
+document.getElementById('cmp-draw-btn').addEventListener('click', async () => {
+    if (selectedHospitals.length === 0) {
+        alert('施設を1件以上選択してください');
+        return;
+    }
+    const ids = selectedHospitals.map(h => h.id).join(',');
+    const metric = metricSel.value;
+    const mdc = document.getElementById('cmp-mdc').value;
+    const year = document.getElementById('cmp-year').value;
+
+    const url = `/facilities/compare/data/?ids=${ids}&metric=${metric}&mdc=${mdc}&year=${year}`;
+    const resp = await fetch(url);
+    const data = await resp.json();
+
+    if (data.error) { alert('エラー: ' + data.error); return; }
+
+    const layout = Object.assign({
+        legend: { orientation: 'h' },
+        margin: { t: 30 }
+    }, data.layout || {});
+
+    Plotly.react('cmp-chart', data.traces, layout, { responsive: true });
+});
+</script>
+{% endblock %}

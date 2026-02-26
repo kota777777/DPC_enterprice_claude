@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block title %}在院日数分析 - DPC Enterprise{% endblock %}
+
+{% block content %}
+<div class="row mb-3">
+    <div class="col-12"><h2><i class="bi bi-bar-chart"></i> 在院日数分析</h2></div>
+</div>
+
+<div class="filter-panel">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">年度</label>
+            <select id="filterYear" class="form-select form-select-sm">
+                <option value="">全年度</option>
+                {% for y in years %}
+                <option value="{{ y }}">{{ y }}年度</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">都道府県</label>
+            <select id="filterPref" class="form-select form-select-sm">
+                <option value="">全都道府県</option>
+                {% for p in prefectures %}
+                <option value="{{ p }}">{{ p }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">医療機関類型</label>
+            <select id="filterType" class="form-select form-select-sm">
+                <option value="">全類型</option>
+                {% for t in hospital_types %}
+                <option value="{{ t }}">{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button id="btnApply" class="btn btn-primary btn-sm w-100">
+                <i class="bi bi-search"></i> 表示
+            </button>
+        </div>
+        <div class="col-md-2">
+            <a id="btnExport" href="/analysis/los/export/" class="btn btn-outline-success btn-sm w-100">
+                <i class="bi bi-download"></i> CSV出力
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header fw-semibold">平均在院日数 箱ひげ図（施設別）</div>
+    <div class="card-body">
+        <div id="losBoxplot" class="chart-container" style="height: 500px;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function loadChart() {
+    const year = document.getElementById('filterYear').value;
+    const pref = document.getElementById('filterPref').value;
+    const type = document.getElementById('filterType').value;
+
+    const params = new URLSearchParams();
+    if (year) params.set('year', year);
+    if (pref) params.set('prefecture', pref);
+    if (type) params.set('hospital_type', type);
+
+    // Update export link
+    document.getElementById('btnExport').href = `/analysis/los/export/?${params}`;
+
+    DPCCharts.fetchAndRender(
+        `/analysis/los/data/?${params}`,
+        'losBoxplot',
+        (containerId, data) => {
+            Plotly.newPlot(containerId, data.traces,
+                {
+                    ...DPCCharts.defaultLayout,
+                    title: '施設別 平均在院日数分布',
+                    yaxis: { title: '平均在院日数（日）' },
+                },
+                DPCCharts.defaultConfig
+            );
+        }
+    );
+}
+
+document.getElementById('btnApply').addEventListener('click', loadChart);
+document.addEventListener('DOMContentLoaded', loadChart);
+</script>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}施設一覧 - DPC Enterprise{% endblock %}
+
+{% block content %}
+<div class="row mb-3">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+        <h2><i class="bi bi-building"></i> 施設一覧</h2>
+        <a href="/facilities/export/?year={{ current_year }}" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-download"></i> CSV出力
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="filter-panel">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">年度</label>
+            <select name="year" class="form-select form-select-sm">
+                {% for y in years %}
+                <option value="{{ y }}" {% if y == current_year %}selected{% endif %}>{{ y }}年度</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">都道府県</label>
+            <select name="prefecture" class="form-select form-select-sm">
+                <option value="">全都道府県</option>
+                {% for p in prefectures %}
+                <option value="{{ p }}" {% if params.prefecture == p %}selected{% endif %}>{{ p }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">医療機関類型</label>
+            <select name="hospital_type" class="form-select form-select-sm">
+                <option value="">全類型</option>
+                {% for t in hospital_types %}
+                <option value="{{ t }}" {% if params.hospital_type == t %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">施設名（部分一致）</label>
+            <input type="text" name="name" class="form-control form-control-sm"
+                   value="{{ params.name|default:'' }}" placeholder="例: 大学病院">
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary btn-sm w-100">
+                <i class="bi bi-search"></i> 検索
+            </button>
+        </div>
+    </form>
+</div>
+
+<p class="text-muted small">{{ total_count }}件中 {{ page_obj.start_index }}〜{{ page_obj.end_index }}件を表示</p>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover table-striped">
+        <thead class="table-dark sticky-top">
+            <tr>
+                <th>告示番号</th>
+                <th>都道府県</th>
+                <th>施設名</th>
+                <th>医療機関類型</th>
+                <th class="text-end">DPC算定病床数</th>
+                <th>入院基本料</th>
+                <th class="text-end">総病床数</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for h in hospitals %}
+            <tr>
+                <td><code>{{ h.notice_number }}</code></td>
+                <td>{{ h.prefecture }}</td>
+                <td>{{ h.name }}</td>
+                <td><small>{{ h.hospital_type }}</small></td>
+                <td class="text-end">{{ h.dpc_beds|default:"-" }}</td>
+                <td><small>{{ h.dpc_ward_basic_fee }}</small></td>
+                <td class="text-end">{{ h.total_beds|default:"-" }}</td>
+                <td>
+                    <a href="/facilities/{{ h.pk }}/" class="btn btn-xs btn-outline-primary btn-sm py-0 px-1">
+                        <i class="bi bi-eye"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="text-center text-muted py-4">データがありません</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination -->
+{% if page_obj.has_other_pages %}
+<nav class="pagination-container">
+    <ul class="pagination pagination-sm">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="?{% for k,v in params.items %}{{ k }}={{ v }}&{% endfor %}page={{ page_obj.previous_page_number }}">前へ</a>
+        </li>
+        {% endif %}
+        {% for n in page_obj.paginator.page_range %}
+        {% if n == page_obj.number %}
+        <li class="page-item active"><span class="page-link">{{ n }}</span></li>
+        {% elif n|add:"-2" <= page_obj.number and page_obj.number <= n|add:"2" %}
+        <li class="page-item">
+            <a class="page-link" href="?{% for k,v in params.items %}{{ k }}={{ v }}&{% endfor %}page={{ n }}">{{ n }}</a>
+        </li>
+        {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?{% for k,v in params.items %}{{ k }}={{ v }}&{% endfor %}page={{ page_obj.next_page_number }}">次へ</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
